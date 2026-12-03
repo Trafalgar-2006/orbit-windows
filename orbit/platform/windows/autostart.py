@@ -28,7 +28,7 @@ def enabled() -> bool:
 def set_enabled(on: bool) -> bool:
     if on:
         cmd = ["schtasks", "/Create", "/F", "/TN", TASK, "/SC", "ONLOGON", "/RL", "HIGHEST",
-               "/DELAY", "0000:10", "/TR", f'"{sys.executable}"']
+               "/DELAY", "0000:10", "/TR", f'"{sys.executable}" --background']
     else:
         cmd = ["schtasks", "/Delete", "/F", "/TN", TASK]
     r = subprocess.run(cmd, capture_output=True, text=True, creationflags=NO_WINDOW)

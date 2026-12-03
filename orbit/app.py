@@ -139,7 +139,14 @@ def parse_args(argv):
     ap.add_argument("--dev", action="store_true", help="accept injected events on udp 127.0.0.1:47800")
     ap.add_argument("--debug", action="store_true")
     ap.add_argument("--autostart", choices=("on", "off"), help="start with Windows (packaged app, set by the installer)")
+    ap.add_argument("--background", action="store_true", help="start in the tray without opening Settings (sign-in)")
     return ap.parse_args(argv)
+
+
+def show_on_start(args) -> bool:
+    """Opening Orbit yourself shows Settings, so you can see it's running (issue #2).
+    The start at sign-in (--background) stays in the tray."""
+    return not args.background
 
 
 def main(argv=None):
@@ -385,19 +392,22 @@ def main(argv=None):
     if not server.listen(INSTANCE):
         log.warning("single-instance channel unavailable: %s", server.errorString())
 
-    # first run: say where Orbit lives, and open Settings so there's something to see
+    # first run: say where Orbit lives. Opened by hand (not at sign-in), or the very first
+    # time: show Settings, so there's always something to see (issue #2)
     welcomed = data_dir() / "welcomed"
-    if not welcomed.exists():
+    first = not welcomed.exists()
+    if first:
         where = "in the system tray (click ^ by the clock if you don't see it)" if sys.platform == "win32" \
             else "in the menu bar"
         QTimer.singleShot(1500, lambda: tray.showMessage(
             "Orbit is running", f"It lives {where}. Press your Open menu button to open the wheel.",
             app_icon(), 8000))
-        QTimer.singleShot(1800, open_settings)
         try:
             welcomed.write_text("1")
         except OSError:
             pass
+    if first or show_on_start(args):
+        QTimer.singleShot(800, open_settings)
 
     done = []
 
