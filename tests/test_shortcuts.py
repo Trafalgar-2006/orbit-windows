@@ -150,3 +150,8 @@ def test_window_adds_an_open_item_and_saves_it(tmp_path):
     w.save()
     assert saved[-1]["shortcuts"] == [{"id": sid, "label": "Spotify", "kind": "launch", "target": "Spotify"}]
     assert w.tools[st.shortcut_tool_id(sid)].icon == "app"
+
+
+def test_mic_is_available_but_off_by_default():
+    cfg, _ = config_mod.load(platform="windows")
+    assert "mic" not in cfg["wheel"]["items"] and cfg["tools"]["mic"]["type"] == "mic"

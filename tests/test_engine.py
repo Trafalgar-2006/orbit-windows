@@ -282,3 +282,42 @@ def test_off_steps_aside_presses_go_to_music_and_dial_is_volume():
     assert rot.passthrough is False                 # scroll consumes rotation again
     e.handle(ev(Kind.DOUBLE))
     assert e.state == State.WHEEL
+
+
+class MicOut(FakeOut):
+    def __init__(self, has_mic=True):
+        super().__init__()
+        self.muted = False
+        self.has_mic = has_mic
+
+    def mic_toggle(self):
+        if not self.has_mic:
+            return None
+        self.muted = not self.muted
+        return self.muted
+
+
+def test_mic_tool_press_mutes_and_unmutes_turn_changes_volume():
+    from orbit.core import tools
+    out, ui = MicOut(), FakeUI()
+    e, *_ = make()
+    e.out, e.ui = out, ui
+    e.tools["mic"] = tools.build("mic", {"type": "mic", "label": "Mic", "icon": "mic"})
+    e.set_tool("mic")
+    e.handle(ev(Kind.CLICK))
+    assert out.muted and ui.log[-1] == ("hud", "Mic off")
+    e.handle(ev(Kind.CLICK))
+    assert not out.muted and ui.log[-1] == ("hud", "Mic on")
+    e.handle(ev(Kind.ROTATE, 1))
+    assert e.tool.id == "mic"                              # turning stays in the tool (volume)
+
+
+def test_mic_tool_says_so_when_there_is_no_microphone():
+    from orbit.core import tools
+    out, ui = MicOut(has_mic=False), FakeUI()
+    e, *_ = make()
+    e.out, e.ui = out, ui
+    e.tools["mic"] = tools.build("mic", {"type": "mic", "label": "Mic", "icon": "mic"})
+    e.set_tool("mic")
+    e.handle(ev(Kind.CLICK))
+    assert ui.log[-1] == ("hud", "No microphone")

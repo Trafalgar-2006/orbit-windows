@@ -84,6 +84,10 @@ class Output(ABC):
         for _ in range(abs(n)):
             self.keys("volumeup" if n > 0 else "volumedown")
 
+    def mic_toggle(self) -> bool | None:
+        """Mute or unmute the default microphone. True = now muted, None = no microphone."""
+        return None
+
     def brightness_get(self) -> float | None:
         """Display brightness 0..100, or None if not controllable. May take ~150 ms."""
         return None

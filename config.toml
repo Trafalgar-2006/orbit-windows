@@ -76,6 +76,11 @@ max_gain = 4.5             # turning faster than the buds report goes up to this
 glide_ms = 300             # how long momentum carries after you stop (0 = none)
 ease_ms = 90               # how quickly each click's distance is delivered
 
+[tools.mic]
+type = "mic"               # for calls: press mutes / unmutes the microphone, turning is the volume
+label = "Mic"
+icon = "mic"
+
 [tools.zoom]
 type = "keys"
 label = "Zoom"

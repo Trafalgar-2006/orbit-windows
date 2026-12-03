@@ -80,6 +80,19 @@ class VolumeTool(Tool):
         return Hud(self.icon, self.label, pct, lvl, direction)
 
 
+class MicTool(VolumeTool):
+    """For calls: a press mutes / unmutes the microphone; turning is the volume."""
+
+    def gesture(self, e, name):
+        if name != "click":
+            return super().gesture(e, name)
+        muted = e.out.mic_toggle()
+        if muted is None:
+            return Hud(self.icon, "No microphone", "plug one in, or check Sound settings")
+        return Hud("mute" if muted else "mic", "Mic off" if muted else "Mic on",
+                   "press again to unmute" if muted else "people can hear you")
+
+
 class KeysTool(Tool):
     """Generic: each detent fires rotate_cw / rotate_ccw. Covers scroll, zoom, undo, brush size..."""
 
@@ -331,6 +344,7 @@ class ActionItem(Tool):
 
 TOOL_TYPES: dict[str, type[Tool]] = {
     "volume": VolumeTool,
+    "mic": MicTool,
     "keys": KeysTool,
     "smooth_scroll": SmoothScrollTool,
     "brightness": BrightnessTool,

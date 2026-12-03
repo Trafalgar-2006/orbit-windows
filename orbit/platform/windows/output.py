@@ -248,6 +248,24 @@ class WindowsOutput(Output):
             type(self)._internal = InternalBrightness()
         return self._internal
 
+    def mic_toggle(self):
+        """Mute / unmute the default microphone (every app hears the change). True = now muted."""
+        try:
+            import comtypes
+            from pycaw.pycaw import AudioUtilities
+            comtypes.CoInitialize()
+            mic = AudioUtilities.GetMicrophone()
+            if mic is None:
+                return None
+            ep = AudioUtilities.CreateDevice(mic).EndpointVolume
+            muted = not bool(ep.GetMute())
+            ep.SetMute(int(muted), None)
+            log.info("microphone %s", "muted" if muted else "on")
+            return muted
+        except Exception:
+            log.exception("can't reach the microphone")
+            return None
+
     def brightness_get(self):
         """The laptop's own screen if it has one (WMI), else the monitors Twinkle Tray drives."""
         v = self._builtin().get()
