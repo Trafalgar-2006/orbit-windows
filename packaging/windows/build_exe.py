@@ -36,6 +36,7 @@ def main():
         "--collect-submodules", "pycaw",
         "--collect-submodules", "comtypes",
         "--hidden-import", "uiautomation",
+        "--hidden-import", "PySide6.QtSvg",
         "--exclude-module", "PIL", "--exclude-module", "pytest", "--exclude-module", "tkinter",
         "--hidden-import", "orbit.ui.settings_window",
         "--version-file", str(version_file()),

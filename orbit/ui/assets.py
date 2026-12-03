@@ -10,6 +10,8 @@ import hashlib
 import tempfile
 from pathlib import Path
 
+import PySide6.QtSvg  # noqa: F401  Qt 6.12 loads the SVG image plugin only once QtSvg is imported:
+                      # without it every file-based QIcon (settings, tray menu) is blank
 from PySide6.QtCore import QUrl
 
 ICON_DIR = Path(__file__).with_name("icons")
