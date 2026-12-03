@@ -16,17 +16,20 @@ import sys
 from typing import Callable
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QPixmap
 from PySide6.QtWidgets import (QButtonGroup, QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox,
                                QPushButton, QRadioButton, QScrollArea, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
 from orbit.core import controls as ctl
 from orbit.core.controls import Controls, ControlsHub, Press, PressRecognizer, Presets, Trigger
 
-GREEN = "#3DDC97"
-INK2 = "#A4AAB8"
-INK3 = "#6E7483"
-WARN = "#F2B46B"
+from orbit.ui import theme  # noqa: E402
+
+GREEN = "#1F6B43"             # "set" marks (>= 4.4:1 on stone, 5.4:1 on cards)
+INK2 = theme.DAY.ink2
+INK3 = "#645E55"
+WARN = theme.DAY.warn
+_INK, _CARD, _RAISED, _LINE, _LAV = theme.DAY.ink, theme.DAY.card, theme.DAY.raised, theme.DAY.line, theme.LAVENDER
 
 
 def catalog(platform: str | None = None) -> list[tuple[str, str, list[str]]]:
@@ -110,12 +113,12 @@ class _Segmented(QWidget):
         self.currentChanged.emit(i)
 
 
-SEG_QSS = """
-    QFrame#seg { background: #1A1D25; border: 1px solid #262A34; border-radius: 10px; }
-    QPushButton#segbtn { border: none; border-radius: 8px; padding: 7px 10px; background: transparent;
-                         color: #A4AAB8; font-weight: 600; }
-    QPushButton#segbtn:hover { color: #F2F4F8; }
-    QPushButton#segbtn:checked { background: #7C9CFF; color: #0E1424; }
+SEG_QSS = f"""
+    QFrame#seg {{ background: {_CARD}; border: none; border-radius: 22px; }}
+    QPushButton#segbtn {{ border: none; border-radius: 18px; padding: 8px 14px; background: transparent;
+                         color: {INK2}; font-weight: 700; }}
+    QPushButton#segbtn:hover {{ color: {_INK}; }}
+    QPushButton#segbtn:checked {{ background: {_INK}; color: {_RAISED}; }}
 """
 
 
@@ -134,10 +137,13 @@ def triggers_text(ts: list[Trigger]) -> str:
 
 
 def _mark(lab: QLabel, on: bool):
-    """A small, quiet set / not-set mark."""
-    lab.setText("✓" if on else "")
-    lab.setStyleSheet(f"color: {GREEN}; border: 1px solid {GREEN}; border-radius: 8px; font-size: 10px;" if on
-                      else f"border: 1px solid #4A5060; border-radius: 8px;")
+    """A small, quiet set / not-set mark (a drawn check: the brand font has no ✓)."""
+    from orbit.ui.settings_window import _icon
+    lab.setText("")
+    lab.setAlignment(Qt.AlignCenter)
+    lab.setPixmap(_icon("check", GREEN).pixmap(10, 10) if on else QPixmap())
+    lab.setStyleSheet(f"border: 1px solid {GREEN}; border-radius: 8px;" if on
+                      else f"border: 1px solid {INK3}; border-radius: 8px;")
 
 
 def _confirm(parent, title: str, text: str, ok: str) -> bool:
@@ -196,11 +202,11 @@ class _Card(QPushButton):
         return self.layout().minimumSize()
 
 
-CARD_QSS = """
-    QPushButton#card { text-align: left; border: 1px solid #262A34; border-radius: 12px;
-                       background: #1A1D25; padding: 0; }
-    QPushButton#card:hover { border-color: #3A4050; }
-    QPushButton#card:checked { border: 2px solid #7C9CFF; background: rgba(124,156,255,0.10); }
+CARD_QSS = f"""
+    QPushButton#card {{ text-align: left; border: 1px solid {_LINE}; border-radius: 18px;
+                       background: {_CARD}; padding: 0; }}
+    QPushButton#card:hover {{ border-color: {INK2}; }}
+    QPushButton#card:checked {{ border: 2px solid {_INK}; background: {_RAISED}; }}
 """
 
 
@@ -238,7 +244,7 @@ class _FunctionRow(QFrame):
     def light(self, on: bool):
         if on != self._lit:
             self._lit = on
-            self.setStyleSheet("QFrame#row { background: rgba(124,156,255,0.16); }" if on else "")
+            self.setStyleSheet(f"QFrame#row {{ background: {_LAV}; }}" if on else "")
 
 
 class ControlsSection(QWidget):
@@ -264,7 +270,11 @@ class ControlsSection(QWidget):
         self.help.setWordWrap(True)
         top.addWidget(self.help, 1)
         self.preset_btn = QToolButton()
-        self.preset_btn.setText("Load preset  ▾")
+        self.preset_btn.setText("Load preset")
+        from orbit.ui.settings_window import _icon as _ic
+        self.preset_btn.setIcon(_ic("chevron_down", INK2))
+        self.preset_btn.setLayoutDirection(Qt.RightToLeft)            # the arrow after the words
+        self.preset_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.preset_btn.setCursor(Qt.PointingHandCursor)
         self.preset_btn.setPopupMode(QToolButton.InstantPopup)
         menu = QMenu(self.preset_btn)
@@ -491,11 +501,11 @@ class FunctionDialog(QDialog):
         self.setMinimumSize(560, 640)
         self.setStyleSheet(sec.window().styleSheet() + CARD_QSS + SEG_QSS + f"""
             QPushButton#pick {{ text-align: left; padding: 7px 12px; border: none; border-radius: 8px;
-                                background: transparent; color: #F2F4F8; font-weight: 400; }}
-            QPushButton#pick:hover {{ background: rgba(255,255,255,0.05); }}
-            QPushButton#pick:checked {{ background: rgba(124,156,255,0.22); }}
-            QPushButton#press {{ padding: 6px 12px; border-radius: 14px; }}
-            QPushButton#press:checked {{ background: rgba(124,156,255,0.30); border-color: #7C9CFF; }}
+                                background: transparent; color: {_INK}; font-weight: 500; }}
+            QPushButton#pick:hover {{ background: {theme.DAY.hover}; }}
+            QPushButton#pick:checked {{ background: {_LAV}; color: {theme.LAV_INK}; }}
+            QPushButton#press {{ padding: 6px 14px; border-radius: 16px; }}
+            QPushButton#press:checked {{ background: {_INK}; color: {_RAISED}; border-color: {_INK}; }}
         """)
         v = QVBoxLayout(self)
         v.setContentsMargins(22, 20, 22, 18)

@@ -14,7 +14,7 @@ from typing import Callable
 from PySide6.QtCore import (QEasingCurve, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, QUrl,
                             QVariantAnimation, Property)
 from PySide6.QtGui import (QColor, QFont, QFontDatabase, QGuiApplication, QIcon, QKeySequence, QPainter, QPen,
-                           QPixmap, QRadialGradient)
+                           QPixmap)
 from PySide6.QtWidgets import (QAbstractButton, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QScrollArea, QSlider, QToolButton, QVBoxLayout, QWidget)
 
@@ -23,17 +23,19 @@ import uuid
 from orbit.core import settings as st
 from orbit.core import shortcuts as keys_mod
 from orbit.core import tools as tools_mod
-from orbit.ui import assets
+from orbit.ui import assets, theme
 
-# Same world as the overlay: near-black blue-tinted glass, one periwinkle accent.
-CANVAS = "#101217"
-PANEL = "#151820"
-GROUP = "#1A1D25"
-HAIR = "#262A34"
-INK = "#F2F4F8"
-INK2 = "#A4AAB8"
-INK3 = "#6E7483"
-WARN = "#F2B46B"
+# Orbit, redrawn (orbit/ui/theme.py): warm stone, ink, lavender for "on", coral-red for warnings.
+CANVAS = theme.DAY.ground
+PANEL = theme.DAY.ground
+GROUP = theme.DAY.card
+HAIR = theme.DAY.line
+INK = theme.DAY.ink
+INK2 = theme.DAY.ink2
+INK3 = "#645E55"              # off / quiet text (>= 4.5:1 on cards)
+WARN = theme.DAY.warn
+RAISED = theme.DAY.raised
+LAV = theme.LAVENDER
 
 GESTURE_NAMES = {"click": "Press", "double": "Double press", "triple": "Triple press", "hold": "Press and hold"}
 PRESETS = [
@@ -61,7 +63,7 @@ def _icon(name: str, color: str) -> QIcon:
 
 
 def _font(px: float, weight=QFont.Normal) -> QFont:
-    f = QFontDatabase.systemFont(QFontDatabase.GeneralFont)
+    f = theme.font()
     f.setPixelSize(round(px))
     f.setWeight(weight)
     return f
@@ -106,12 +108,12 @@ class ToggleSwitch(QAbstractButton):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         r = QRectF(2, 2, self.width() - 4, self.height() - 4)
-        off, on = QColor("#343946"), self._accent
+        off, on = QColor("#BDB6AA"), QColor(INK)
         t = self._pos
         track = QColor(int(off.red() + (on.red() - off.red()) * t), int(off.green() + (on.green() - off.green()) * t),
                        int(off.blue() + (on.blue() - off.blue()) * t))
         if self.hasFocus():
-            p.setPen(QPen(QColor(self._accent.red(), self._accent.green(), self._accent.blue(), 120), 2))
+            p.setPen(QPen(QColor(LAV), 2))
             p.setBrush(Qt.NoBrush)
             p.drawRoundedRect(r.adjusted(-1.5, -1.5, 1.5, 1.5), r.height() / 2 + 1.5, r.height() / 2 + 1.5)
         p.setPen(Qt.NoPen)
@@ -119,7 +121,7 @@ class ToggleSwitch(QAbstractButton):
         p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
         d = r.height() - 6
         x = r.left() + 3 + (r.width() - d - 6) * t
-        p.setBrush(QColor("#FFFFFF") if t > 0.5 else QColor("#C9CDD6"))
+        p.setBrush(QColor(LAV) if t > 0.5 else QColor(RAISED))
         p.drawEllipse(QRectF(x, r.top() + 3, d, d))
 
 
@@ -208,55 +210,35 @@ class WheelPreview(QWidget):
         side = min(self.width(), self.height()) - 60
         c = QPointF(self.width() / 2, self.height() / 2)
         R = side / 2
-        dark = self.dark
-        acc = QColor(self.accent) if dark else QColor(self.accent).darker(132)
-        ink, ink2 = (QColor(INK), QColor(INK2)) if dark else (QColor("#12141A"), QColor("#6B7080"))
-
-        def a(alpha):
-            return QColor(acc.red(), acc.green(), acc.blue(), max(0, min(255, int(255 * alpha))))
-
+        # the overlay's look (Overlay.qml): a cream disc with a thick ink outline, the picked
+        # tool in an ink circle, and a lavender moon on the rim pointing at it
+        col = theme.colors(self.dark)
+        disc, ink, ink2 = QColor(col.raised), QColor(col.ink), QColor(col.ink2)
         ang = self._angles()
         orbit_r = R * 0.68
         lit_a = ang.get(self.start)
-        lp = None if lit_a is None else QPointF(c.x() + orbit_r * math.sin(math.radians(lit_a)),
-                                                c.y() - orbit_r * math.cos(math.radians(lit_a)))
-        k = 1.0 if dark else 0.8
-        # shadow, then light spilling past the rim (drawn under the disc)
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor(0, 0, 0, 90 if dark else 36))
-        p.drawEllipse(c + QPointF(0, 6), R, R)
-        if lp is not None:
-            g = QRadialGradient(lp, R * 0.84)
-            for pos, al in ((0, 0.30), (0.18, 0.20), (0.40, 0.07), (0.70, 0.015), (1, 0)):
-                g.setColorAt(pos, a(al * k))
-            p.setBrush(g)
-            p.drawEllipse(c, R + 26, R + 26)
-        p.setBrush(QColor(10, 11, 15, 248) if dark else QColor(251, 251, 254, 248))
-        p.setPen(QPen(QColor(255, 255, 255, 18) if dark else QColor(0, 0, 0, 20), 1))
+        p.setBrush(QColor(27, 26, 24, 60))                    # soft shadow, offset down
+        p.drawEllipse(c + QPointF(0, 8), R, R)
+        p.setBrush(disc)
+        p.setPen(QPen(ink, 4))
         p.drawEllipse(c, R, R)
-        if lp is not None:                                     # light across the disc
-            g = QRadialGradient(lp, R * 1.24)
-            for pos, al in ((0, 0.34), (0.08, 0.24), (0.20, 0.12), (0.38, 0.05), (0.60, 0.015), (1, 0)):
-                g.setColorAt(pos, a(al * k))
+        if lit_a is not None:
+            lp = QPointF(c.x() + orbit_r * math.sin(math.radians(lit_a)), c.y() - orbit_r * math.cos(math.radians(lit_a)))
             p.setPen(Qt.NoPen)
-            p.setBrush(g)
-            p.drawEllipse(c, R - 1, R - 1)
-            for span, al in ((2.0, 0.10), (1.1, 0.25), (0.5, 0.55)):    # the rim catching it
-                p.setPen(QPen(a(al * k), 1.5, Qt.SolidLine, Qt.FlatCap))
-                sp = 16 * min(360 / max(len(self.items), 1) * 1.1, 96) * span
-                p.drawArc(QRectF(c.x() - R + 1, c.y() - R + 1, 2 * R - 2, 2 * R - 2), int((90 - lit_a) * 16 - sp / 2), int(sp))
-        rim = R - 12
-        p.setPen(QPen(QColor(ink.red(), ink.green(), ink.blue(), 16), 1))
-        p.setBrush(Qt.NoBrush)
-        p.drawEllipse(c, rim, rim)
+            p.setBrush(ink)
+            p.drawEllipse(lp, 20, 20)
+            mp = QPointF(c.x() + R * math.sin(math.radians(lit_a)), c.y() - R * math.cos(math.radians(lit_a)))
+            p.setBrush(QColor(theme.LAVENDER))
+            p.setPen(QPen(ink, 3))
+            p.drawEllipse(mp, 8, 8)
         for tid, label, icon in self.items:
             ia = math.radians(ang.get(tid, 0))
             pos = QPointF(c.x() + orbit_r * math.sin(ia), c.y() - orbit_r * math.cos(ia))
             lit = tid == self.start
-            col = (QColor("#FFFFFF") if dark else acc) if lit else ink2
-            self._draw_icon(p, icon, col.name(), pos)
+            self._draw_icon(p, icon, (disc if lit else ink2).name(), pos)
         p.setPen(ink)
-        p.setFont(_font(17, QFont.DemiBold))
+        p.setFont(_font(20, QFont.ExtraBold))
         name = next((lbl for t, lbl, _ in self.items if t == self.start), "")
         p.drawText(QRectF(c.x() - 80, c.y() - 22, 160, 24), Qt.AlignCenter, name or "-")
         p.setPen(ink2)
@@ -543,8 +525,8 @@ class SettingsWindow(QWidget):
         lv = QVBoxLayout(left)
         lv.setContentsMargins(28, 30, 28, 24)
         lv.setSpacing(6)
-        title = QLabel("Orbit")
-        title.setFont(_font(22, QFont.Bold))
+        title = QLabel("orbit")
+        title.setFont(_font(34, QFont.ExtraBold))
         lv.addWidget(title)
         sub = QLabel("Your buttons, your wheel.")
         sub.setObjectName("meta2")
@@ -743,7 +725,7 @@ class SettingsWindow(QWidget):
     @staticmethod
     def _heading(text: str) -> QLabel:
         lab = QLabel(text)
-        lab.setFont(_font(17, QFont.DemiBold))
+        lab.setFont(_font(24, QFont.ExtraBold))
         return lab
 
     @staticmethod
@@ -932,57 +914,65 @@ class SettingsWindow(QWidget):
         self.close()
 
     def _qss(self) -> str:
-        a = self.accent
         return f"""
         QWidget {{ background: {CANVAS}; color: {INK}; }}
-        QFrame#panel {{ background: {PANEL}; border-right: 1px solid {HAIR}; }}
+        QFrame#panel {{ background: {PANEL}; border-right: 2px solid {HAIR}; }}
         QFrame#panel QLabel, QFrame#panel QPushButton {{ background: transparent; }}
         QScrollArea, #body {{ background: {CANVAS}; }}
         QLabel#meta {{ color: {INK3}; font-size: 12px; background: transparent; }}
         QLabel#meta2 {{ color: {INK2}; font-size: 13px; background: transparent; }}
-        QLabel#warn {{ color: {WARN}; font-size: 13px; background: transparent; }}
-        QFrame#group {{ background: {GROUP}; border: 1px solid {HAIR}; border-radius: 12px; }}
+        QLabel#lead {{ color: {INK2}; font-size: 14px; background: transparent; }}
+        QLabel#warn {{ color: {WARN}; font-size: 13px; font-weight: 600; background: transparent; }}
+        QFrame#group {{ background: {GROUP}; border: none; border-radius: 18px; }}
+        QFrame#group QWidget {{ background: transparent; }}
         QFrame#row {{ background: transparent; border: none; border-bottom: 1px solid {HAIR}; }}
         QFrame#row[last="true"] {{ border-bottom: none; }}
         QFrame#row QLabel, QFrame#row QSlider {{ background: transparent; }}
-        QToolButton#move {{ background: transparent; border: none; border-radius: 6px; padding: 3px; }}
-        QToolButton#move:hover {{ background: #262A34; }}
-        QToolButton#move:focus {{ border: 1px solid {a}; }}
-        QLineEdit {{ background: #20242D; border: 1px solid #2D323D; border-radius: 8px; padding: 6px 10px;
-                     font-size: 13px; selection-background-color: {a}; selection-color: #0B0D12; }}
-        QLineEdit:focus {{ border-color: {a}; }}
-        QLineEdit#plain {{ background: transparent; border: 1px solid transparent; font-weight: 600; font-size: 14px; }}
-        QLineEdit#plain:hover {{ border-color: #2D323D; }}
-        QLineEdit#plain:focus {{ border-color: {a}; background: #20242D; }}
-        QSlider::groove:horizontal {{ height: 4px; background: #2D323D; border-radius: 2px; }}
-        QSlider::sub-page:horizontal {{ background: {a}; border-radius: 2px; }}
-        QSlider::handle:horizontal {{ background: #FFFFFF; width: 16px; height: 16px; margin: -6px 0;
-                                      border-radius: 8px; }}
-        QSlider::handle:horizontal:hover {{ background: #E8ECFF; }}
-        QComboBox {{ background: #20242D; border: 1px solid #2D323D; border-radius: 8px;
-                     padding: 6px 10px; font-size: 13px; }}
-        QComboBox:hover {{ border-color: #3B4150; }}
-        QComboBox:focus {{ border-color: {a}; }}
+        QToolButton#move {{ background: transparent; border: none; border-radius: 14px; padding: 4px; }}
+        QToolButton#move:hover {{ background: {theme.DAY.hover}; }}
+        QToolButton#move:focus {{ border: 2px solid {LAV}; }}
+        QLineEdit {{ background: {RAISED}; border: 1px solid {HAIR}; border-radius: 12px; padding: 7px 12px;
+                     font-size: 13px; selection-background-color: {LAV}; selection-color: {INK}; }}
+        QLineEdit:focus {{ border: 2px solid {INK}; padding: 6px 11px; }}
+        QLineEdit#plain {{ background: transparent; border: 1px solid transparent; font-weight: 700; font-size: 14px; }}
+        QLineEdit#plain:hover {{ border-color: {HAIR}; }}
+        QLineEdit#plain:focus {{ border: 2px solid {INK}; background: {RAISED}; }}
+        QSlider::groove:horizontal {{ height: 6px; background: #CFC9BE; border-radius: 3px; }}
+        QSlider::sub-page:horizontal {{ background: {INK}; border-radius: 3px; }}
+        QSlider::handle:horizontal {{ background: {LAV}; border: 2px solid {INK}; width: 14px; height: 14px;
+                                      margin: -6px 0; border-radius: 9px; }}
+        QComboBox {{ background: {RAISED}; border: 1px solid {HAIR}; border-radius: 12px;
+                     padding: 7px 12px; font-size: 13px; }}
+        QComboBox:hover {{ border-color: {INK2}; }}
+        QComboBox:focus {{ border: 2px solid {INK}; padding: 6px 11px; }}
         QComboBox:disabled {{ color: {INK3}; background: transparent; border-color: {HAIR}; }}
         QComboBox::drop-down {{ border: none; width: 26px; }}
         QComboBox::down-arrow {{ image: url("{QUrl(assets.tinted_url("chevron_down", INK2)).toLocalFile()}");
                                  width: 14px; height: 14px; }}
-        QComboBox QAbstractItemView {{ background: #20242D; border: 1px solid #2D323D; padding: 4px;
-                                       selection-background-color: {a}; selection-color: #0B0D12;
+        QComboBox QAbstractItemView {{ background: {RAISED}; border: 1px solid {HAIR}; padding: 4px;
+                                       selection-background-color: {LAV}; selection-color: {INK};
                                        outline: none; }}
-        QPushButton {{ background: #20242D; border: 1px solid #2D323D; border-radius: 8px;
-                       padding: 8px 18px; font-size: 13px; }}
-        QPushButton:hover {{ border-color: #3B4150; }}
-        QPushButton:focus {{ border-color: {a}; }}
-        QPushButton#primary {{ background: {a}; color: #0B0D12; border: 1px solid {a}; font-weight: 600; }}
-        QPushButton#primary:hover {{ background: #91ACFF; }}
-        QPushButton#primary:disabled {{ background: #2A2F3A; border-color: #2A2F3A; color: {INK3}; }}
-        QPushButton#quiet {{ background: transparent; border: none; color: {INK2}; padding: 6px 4px; }}
+        QPushButton, QToolButton {{ background: {RAISED}; border: 1px solid {HAIR}; border-radius: 15px;
+                       padding: 6px 18px; min-height: 18px; font-size: 13px; font-weight: 700; }}
+        QToolButton {{ padding: 6px 12px; }}
+        QToolButton:hover {{ border-color: {INK2}; }}
+        QToolButton:focus {{ border: 2px solid {LAV}; }}
+        QToolButton::menu-indicator {{ image: none; width: 0; }}
+        QPushButton:hover {{ border-color: {INK2}; }}
+        QPushButton:focus {{ border: 2px solid {LAV}; }}
+        QPushButton#primary {{ background: {INK}; color: {RAISED}; border: 2px solid {INK}; }}
+        QPushButton#primary:hover {{ background: #33312D; border-color: #33312D; }}
+        QPushButton#primary:focus {{ border: 2px solid {LAV}; }}
+        QPushButton#primary:disabled {{ background: #CFC9BE; border-color: #CFC9BE; color: {INK3}; }}
+        QPushButton#ghost {{ background: transparent; border: 2px solid {INK}; color: {INK}; }}
+        QPushButton#ghost:hover {{ background: {theme.DAY.hover}; }}
+        QPushButton#quiet {{ background: transparent; border: none; color: {INK2}; padding: 6px 6px; font-weight: 600; }}
         QPushButton#quiet:hover {{ color: {INK}; }}
-        QFrame#bar {{ background: {CANVAS}; border-top: 1px solid {HAIR}; }}
+        QLabel#qr {{ background: #FFFFFF; border: 4px solid {INK}; border-radius: 18px; }}
+        QFrame#bar {{ background: {CANVAS}; border-top: 2px solid {HAIR}; }}
         QScrollBar:vertical {{ background: transparent; width: 10px; margin: 4px 2px; }}
-        QScrollBar::handle:vertical {{ background: #2D323D; border-radius: 3px; min-height: 30px; }}
-        QScrollBar::handle:vertical:hover {{ background: #3B4150; }}
+        QScrollBar::handle:vertical {{ background: #BDB6AA; border-radius: 3px; min-height: 30px; }}
+        QScrollBar::handle:vertical:hover {{ background: {INK2}; }}
         QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
-        QToolTip {{ background: #20242D; color: {INK}; border: 1px solid #2D323D; padding: 4px 8px; }}
+        QToolTip {{ background: {INK}; color: {RAISED}; border: none; padding: 5px 9px; }}
         """
