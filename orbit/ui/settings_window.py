@@ -404,12 +404,13 @@ class _ShortcutRow(QFrame):
     def __init__(self, win: "SettingsWindow", sc: dict):
         super().__init__()
         self.sid = sc["id"]
+        self.opens = sc.get("kind") == "launch"          # opens an app or link, else presses keys
         self.setObjectName("row")
         h = QHBoxLayout(self)
         h.setContentsMargins(16, 8, 8, 8)
         h.setSpacing(10)
         ic = QLabel()
-        ic.setPixmap(_icon("keyboard", INK2).pixmap(18, 18))
+        ic.setPixmap(_icon("app" if self.opens else "keyboard", INK2).pixmap(18, 18))
         ic.setFixedWidth(22)
         h.addWidget(ic)
         self.label = QLineEdit(sc.get("label", ""))
@@ -417,8 +418,16 @@ class _ShortcutRow(QFrame):
         self.label.setObjectName("plain")
         self.label.textEdited.connect(lambda _: win.shortcut_renamed(self.sid))
         h.addWidget(self.label, 1)
-        self.keys = KeyField(sc.get("keys", ""), lambda: win.changed())
-        h.addWidget(self.keys)
+        if self.opens:
+            self.target = QLineEdit(sc.get("target", ""))
+            self.target.setPlaceholderText("App name or web address")
+            self.target.setToolTip("An app's name as in the Start menu (Spotify), a program, or a link (https://…)")
+            self.target.setMinimumWidth(220)
+            self.target.textEdited.connect(lambda _: win.changed())
+            h.addWidget(self.target)
+        else:
+            self.keys = KeyField(sc.get("keys", ""), lambda: win.changed())
+            h.addWidget(self.keys)
         rm = QToolButton()
         rm.setObjectName("move")
         rm.setIcon(_icon("x", INK2))
@@ -429,6 +438,9 @@ class _ShortcutRow(QFrame):
         h.addWidget(rm)
 
     def value(self) -> dict:
+        if self.opens:
+            return {"id": self.sid, "label": self.label.text().strip() or "Open", "kind": "launch",
+                    "target": self.target.text().strip()}
         return {"id": self.sid, "label": self.label.text().strip() or "Shortcut", "keys": self.keys.combo()}
 
 
@@ -605,8 +617,8 @@ class SettingsWindow(QWidget):
         v.addSpacing(34)
         v.addWidget(self._heading("Shortcuts"))
         v.addSpacing(4)
-        v.addWidget(self._help("Wheel items that press a key combo. Pick one on the wheel and press Select "
-                               "to send it to the app you're in."))
+        v.addWidget(self._help("Wheel items that press a key combo, or open an app or a website. Pick one on "
+                               "the wheel and press Select to run it."))
         v.addSpacing(14)
         self.sc_group = _Group()
         self.sc_rows: dict[str, _ShortcutRow] = {}
@@ -619,7 +631,18 @@ class SettingsWindow(QWidget):
         add.setIconSize(QSize(14, 14))
         add.setCursor(Qt.PointingHandCursor)
         add.clicked.connect(self.add_shortcut)
-        self.sc_group.box.addWidget(add, 0, Qt.AlignLeft)
+        add_open = QPushButton("  Add app or link")
+        add_open.setObjectName("quiet")
+        add_open.setIcon(_icon("app", INK2))
+        add_open.setIconSize(QSize(14, 14))
+        add_open.setCursor(Qt.PointingHandCursor)
+        add_open.clicked.connect(self.add_open_item)
+        adds = QHBoxLayout()
+        adds.setSpacing(6)
+        adds.addWidget(add)
+        adds.addWidget(add_open)
+        adds.addStretch(1)
+        self.sc_group.box.addLayout(adds)
         self.sc_group.restyle()
         v.addWidget(self.sc_group)
 
@@ -783,12 +806,15 @@ class SettingsWindow(QWidget):
         self.sc_group.box.insertWidget(len(self.sc_rows) - 1, row)
         return row
 
-    def add_shortcut(self):
-        sc = {"id": uuid.uuid4().hex[:6], "label": "Shortcut", "keys": ""}
+    def add_open_item(self):
+        self.add_shortcut({"id": uuid.uuid4().hex[:6], "label": "Open", "kind": "launch", "target": ""})
+
+    def add_shortcut(self, sc: dict | None = None):
+        sc = sc or {"id": uuid.uuid4().hex[:6], "label": "Shortcut", "keys": ""}
         row = self._add_shortcut_row(sc)
         self.sc_group.restyle()
         tid = st.shortcut_tool_id(sc["id"])
-        self.tools[tid] = tools_mod.build(tid, st.shortcut_tool({**sc, "keys": "none"}))
+        self.tools[tid] = tools_mod.build(tid, st.shortcut_tool({**sc, "keys": "none", "target": "none"}))
         self.order.append(tid)
         t = self.tools[tid]
         self.rows[tid] = _ToolRow(self, tid, t.label, t.icon, t.sticky, True)
@@ -866,9 +892,9 @@ class SettingsWindow(QWidget):
         if len(on) > MAX_ITEMS:
             problems.append(f"{len(on)} items is too many to pick by feel. Keep it to {MAX_ITEMS} or fewer; 8 reads best.")
         problems += self.controls_sec.problems()
-        blank = [sc["label"] for sc in s["shortcuts"] if not sc["keys"]]
+        blank = [sc["label"] for sc in s["shortcuts"] if not st.shortcut_usable(sc)]
         if blank:
-            problems.append("Set the keys for: " + ", ".join(blank) + " (shortcuts without keys aren't saved).")
+            problems.append("Fill in: " + ", ".join(blank) + " (items with no keys or app aren't saved).")
         self.note.setText("\n".join(problems))
         self.note.setVisible(bool(problems))
         self.save_btn.setEnabled(0 < len(on) <= MAX_ITEMS)

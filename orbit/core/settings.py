@@ -62,8 +62,20 @@ def shortcut_tool_id(sid: str) -> str:
     return f"shortcut_{sid}"
 
 
+def shortcut_usable(sc: dict) -> bool:
+    """A saved shortcut that does something: keys to press, or an app / link to open."""
+    if not isinstance(sc, dict) or not sc.get("id"):
+        return False
+    if sc.get("kind") == "launch":
+        return isinstance(sc.get("target"), str) and bool(sc["target"].strip())
+    return bool(sc.get("keys"))
+
+
 def shortcut_tool(sc: dict) -> dict:
-    """A one-shot wheel item that presses a key combo when picked."""
+    """A one-shot wheel item: presses a key combo, or opens an app or link, when picked."""
+    if sc.get("kind") == "launch":
+        return {"type": "action", "label": sc.get("label") or "Open", "icon": "app",
+                "run": f"launch:{sc['target'].strip()}"}
     return {"type": "action", "label": sc.get("label") or "Shortcut", "icon": "keyboard",
             "run": f"keys:{sc['keys']}"}
 
@@ -96,7 +108,7 @@ def apply(cfg: dict, s: dict) -> dict:
         cfg.setdefault("claude", {})["shortcut"] = s["claude_shortcut"]
     added = []
     for sc in s.get("shortcuts") or []:
-        if sc.get("id") and sc.get("keys"):
+        if shortcut_usable(sc):
             tid = shortcut_tool_id(sc["id"])
             cfg["tools"][tid] = shortcut_tool(sc)
             added.append(tid)

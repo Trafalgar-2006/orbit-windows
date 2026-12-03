@@ -110,3 +110,43 @@ def test_window_keeps_old_gestures_and_saves_scroll_feel(tmp_path):
     assert s["scroll"]["max_gain"] == 2.5
     cfg = st.apply(base, s)
     assert cfg["tools"]["scroll"]["max_gain"] == 2.5
+
+
+def test_open_items_launch_an_app_or_link():
+    cfg, _ = config_mod.load(platform="windows", user_settings={"shortcuts": [
+        {"id": "app1", "label": "Spotify", "kind": "launch", "target": "Spotify"},
+        {"id": "web1", "label": "Mail", "kind": "launch", "target": "https://mail.google.com"},
+        {"id": "old1", "label": "Snip", "keys": "win+shift+s"},              # saved by 0.2.1: no kind
+        {"id": "bad1", "label": "Nothing", "kind": "launch", "target": "  "},
+    ], "wheel": {"enabled": ["volume", "shortcut_app1", "shortcut_web1", "shortcut_old1"]}})
+    app = cfg["tools"][st.shortcut_tool_id("app1")]
+    assert app["run"] == "launch:Spotify" and app["icon"] == "app"
+    assert cfg["tools"][st.shortcut_tool_id("web1")]["run"] == "launch:https://mail.google.com"
+    assert cfg["tools"][st.shortcut_tool_id("old1")]["run"] == "keys:win+shift+s"
+    assert st.shortcut_tool_id("bad1") not in cfg["tools"]                   # empty target: left out
+
+    out = FakeOut()
+    e = Engine(cfg, out, FakeUI(), [FakeRot(), FakeSrc((Capability.CLICKS, Capability.HOLD))])
+    tid = st.shortcut_tool_id("app1")
+    e.handle(InputEvent(Kind.DOUBLE, 0, "t"))
+    e.handle(InputEvent(Kind.ROTATE, e.wheel_ids.index(tid) - e.index, "t"))
+    e.handle(InputEvent(Kind.CLICK, 0, "t"))
+    assert ("launch", "Spotify") in out.log
+
+
+def test_window_adds_an_open_item_and_saves_it(tmp_path):
+    from PySide6.QtWidgets import QApplication
+    from orbit.ui.settings_window import SettingsWindow
+    QApplication.instance() or QApplication([])
+    base, _ = config_mod.load(platform="windows")
+    saved = []
+    w = SettingsWindow(base, {}, True, "#7C9CFF", saved.append, settings_path=tmp_path / "s.json")
+    w.add_open_item()
+    sid = next(iter(w.sc_rows))
+    row = w.sc_rows[sid]
+    row.label.setText("Spotify")
+    w.shortcut_renamed(sid)
+    row.target.setText("Spotify")
+    w.save()
+    assert saved[-1]["shortcuts"] == [{"id": sid, "label": "Spotify", "kind": "launch", "target": "Spotify"}]
+    assert w.tools[st.shortcut_tool_id(sid)].icon == "app"
