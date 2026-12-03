@@ -20,3 +20,6 @@ site/orbit.png
 build/
 dist/
 Orbit.spec
+.venv/
+.superpowers/
+.playwright-mcp/
