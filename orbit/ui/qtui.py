@@ -28,8 +28,15 @@ from PySide6.QtCore import Property, QObject, Qt, QUrl, Signal, Slot
 from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
+if sys.platform == "win32" and not getattr(sys, "frozen", False):
+    # With some Pythons (the Microsoft Store one) Windows doesn't search PySide6's own folder
+    # when Qt loads its QML plugins (QtQuick, Shapes...), so the wheel failed to load at all.
+    # The packaged app keeps every DLL next to Orbit.exe and doesn't need this.
+    import PySide6
+    os.add_dll_directory(os.path.dirname(PySide6.__file__))
+
 from orbit.core.tools import Hud
-from orbit.ui import assets
+from orbit.ui import assets, theme
 
 log = logging.getLogger("orbit.ui")
 QML = Path(__file__).with_name("qml") / "Overlay.qml"
@@ -70,6 +77,10 @@ class Bridge(QObject):
     @Property(str, constant=True)
     def accent(self):
         return self._cfg["ui"]["accent"]
+
+    @Property(str, constant=True)
+    def fontFamily(self):
+        return theme.load_font()
 
     @Property(float, constant=True)
     def uiScale(self):

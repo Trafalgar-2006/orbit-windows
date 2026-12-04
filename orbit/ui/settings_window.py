@@ -631,7 +631,7 @@ class SettingsWindow(QWidget):
         v.addSpacing(34)
         v.addWidget(self._heading("Look"))
         v.addSpacing(4)
-        v.addWidget(self._help("The highlighted item lights up the wheel around it."))
+        v.addWidget(self._help("Light or dark, for the wheel and the pop-up that shows each change."))
         v.addSpacing(14)
         look = _Group()
         self.appearance_box = self._combo()

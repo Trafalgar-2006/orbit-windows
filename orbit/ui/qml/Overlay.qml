@@ -10,17 +10,21 @@ import QtQuick.Effects
 QtObject {
     id: ui
     readonly property real s: orbit.uiScale
-    // One look: the highlighted item is a light source. Appearance: dark or light.
+    // Orbit, redrawn: a cream disc with a thick ink outline, the picked tool in an ink
+    // circle, a lavender moon on the rim. Night keeps the shapes and dims the lights.
     readonly property bool dark: orbit.dark
-    readonly property color accent: dark ? orbit.accent : Qt.darker(orbit.accent, 1.32)
-    function accentA(a) { return Qt.rgba(accent.r, accent.g, accent.b, a) }
-    function fg(a) { return dark ? Qt.rgba(1, 1, 1, a) : Qt.rgba(0.05, 0.06, 0.09, a) }
-    readonly property color ink: dark ? "#F4F6FB" : "#12141A"
-    readonly property color inkDim: fg(dark ? 0.50 : 0.48)
-    readonly property color surface: dark ? Qt.rgba(0.04, 0.045, 0.06, 1.0) : Qt.rgba(0.985, 0.986, 0.995, 1.0)
-    readonly property color edge: dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.08)
-    readonly property real light: dark ? 1.0 : 0.8          // how strongly the selected item glows
-    readonly property color shadowC: dark ? "#A0000000" : "#38000000"
+    readonly property color accent: "#B7A4FF"            // lavender: where you are
+    readonly property color lavInk: "#2A2150"
+    function accentA(a) { return Qt.rgba(0.718, 0.643, 1.0, a) }
+    function fg(a) { return dark ? Qt.rgba(0.945, 0.929, 0.902, a) : Qt.rgba(0.106, 0.102, 0.094, a) }
+    readonly property color ink: dark ? "#F1EDE6" : "#1B1A18"
+    readonly property color inkDim: dark ? "#A8A296" : "#5C5850"
+    readonly property color surface: dark ? "#24221F" : "#F6F4F0"
+    readonly property color outline: dark ? "#F1EDE6" : "#1B1A18"
+    readonly property color edge: outline
+    readonly property real light: 1.0
+    readonly property color shadowC: dark ? "#A0000000" : "#4D1B1A18"
+    readonly property string face: orbit.fontFamily
     property rect screen: Qt.rect(0, 0, 1920, 1080)      // screen under the cursor
 
     property Connections bridge: Connections {
@@ -150,107 +154,33 @@ QtObject {
                 anchors.fill: parent
                 radius: width / 2
                 color: ui.surface
-                border.color: ui.edge
-                border.width: 1
+                border.color: ui.outline
+                border.width: 5 * ui.s
             }
 
-            // ---- the highlighted item is a light source. Its light falls across the
-            // disc with a natural (soft, quickly fading) falloff, catches the rim nearest
-            // to it and spills a little past the edge. Everything rides the selection
-            // spring, so the light glides from item to item.
+            // ---- the picked tool sits in an ink circle; a lavender moon on the rim points at
+            // it. Both ride the selection spring, so they glide from item to item.
             Item {
-                id: puck                     // keeps the commit pulse: the light flares
+                id: puck                     // keeps the commit pulse
                 property real pulse: 1
                 readonly property real lx: wheel.px(wheel.selAngle, wheel.rad)
                 readonly property real ly: wheel.py(wheel.selAngle, wheel.rad)
-                readonly property real k: ui.light * (0.75 + 0.25 * pulse)
             }
-            // light on the disc (the fill is the disc itself, so it never leaves it)
-            Shape {
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    strokeColor: "transparent"
-                    fillGradient: RadialGradient {
-                        centerX: puck.lx; centerY: puck.ly; focalX: centerX; focalY: centerY
-                        centerRadius: wheel.dia * 0.62; focalRadius: 0
-                        GradientStop { position: 0.00; color: ui.accentA(0.34 * puck.k) }
-                        GradientStop { position: 0.08; color: ui.accentA(0.24 * puck.k) }
-                        GradientStop { position: 0.20; color: ui.accentA(0.12 * puck.k) }
-                        GradientStop { position: 0.38; color: ui.accentA(0.05 * puck.k) }
-                        GradientStop { position: 0.60; color: ui.accentA(0.015 * puck.k) }
-                        GradientStop { position: 1.00; color: "transparent" }
-                    }
-                    PathAngleArc { centerX: wheel.dia / 2; centerY: wheel.dia / 2; radiusX: wheel.dia / 2 - 1; radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
-                }
+            Rectangle {
+                width: 58 * ui.s * puck.pulse; height: width; radius: width / 2
+                x: puck.lx - width / 2; y: puck.ly - height / 2
+                color: ui.ink
+                opacity: wheel.openT
             }
-            // light spilling past the rim: a band just outside the disc, lit from the item
-            Shape {
-                id: spill
-                anchors.fill: parent
-                anchors.margins: -46 * ui.s
-                preferredRendererType: Shape.CurveRenderer
-                readonly property real o: 46 * ui.s          // offset of this shape's origin
-                ShapePath {
-                    strokeColor: "transparent"
-                    fillRule: ShapePath.OddEvenFill
-                    fillGradient: RadialGradient {
-                        centerX: puck.lx + spill.o; centerY: puck.ly + spill.o; focalX: centerX; focalY: centerY
-                        centerRadius: wheel.dia * 0.42; focalRadius: 0
-                        GradientStop { position: 0.00; color: ui.accentA(0.30 * puck.k) }
-                        GradientStop { position: 0.18; color: ui.accentA(0.20 * puck.k) }
-                        GradientStop { position: 0.40; color: ui.accentA(0.07 * puck.k) }
-                        GradientStop { position: 0.70; color: ui.accentA(0.015 * puck.k) }
-                        GradientStop { position: 1.00; color: "transparent" }
-                    }
-                    PathAngleArc { centerX: wheel.dia / 2 + spill.o; centerY: centerX; radiusX: wheel.dia / 2 + spill.o - 2; radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
-                    PathMove { x: spill.o + wheel.dia; y: wheel.dia / 2 + spill.o }
-                    PathAngleArc { centerX: wheel.dia / 2 + spill.o; centerY: centerX; radiusX: wheel.dia / 2; radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
-                }
-            }
-            // the rim catching the light: brightest nearest the item, fading both ways
-            Shape {
-                id: rimLight
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                readonly property real rr: wheel.dia / 2 - 0.75 * ui.s
-                readonly property real sweep: Math.min(wheel.step * 1.1, 96)
-                ShapePath {
-                    strokeColor: ui.accentA(0.10 * puck.k); strokeWidth: 1.5 * ui.s; fillColor: "transparent"; capStyle: ShapePath.FlatCap
-                    PathAngleArc { centerX: wheel.dia / 2; centerY: wheel.dia / 2; radiusX: rimLight.rr; radiusY: radiusX
-                                   startAngle: wheel.selAngle - 90 - rimLight.sweep; sweepAngle: rimLight.sweep * 2 }
-                }
-                ShapePath {
-                    strokeColor: ui.accentA(0.25 * puck.k); strokeWidth: 1.5 * ui.s; fillColor: "transparent"; capStyle: ShapePath.FlatCap
-                    PathAngleArc { centerX: wheel.dia / 2; centerY: wheel.dia / 2; radiusX: rimLight.rr; radiusY: radiusX
-                                   startAngle: wheel.selAngle - 90 - rimLight.sweep * 0.55; sweepAngle: rimLight.sweep * 1.1 }
-                }
-                ShapePath {
-                    strokeColor: ui.accentA(0.55 * puck.k); strokeWidth: 1.5 * ui.s; fillColor: "transparent"; capStyle: ShapePath.RoundCap
-                    PathAngleArc { centerX: wheel.dia / 2; centerY: wheel.dia / 2; radiusX: rimLight.rr; radiusY: radiusX
-                                   startAngle: wheel.selAngle - 90 - rimLight.sweep * 0.25; sweepAngle: rimLight.sweep * 0.5 }
-                }
-            }
-
-            // ---- faint track + tick marks
-            Shape {
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    strokeColor: ui.fg(0.06); strokeWidth: 1; fillColor: "transparent"
-                    PathAngleArc { centerX: wheel.dia / 2; centerY: wheel.dia / 2; radiusX: wheel.dia / 2 - 14 * ui.s; radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
-                }
-            }
-            Repeater {
-                model: wheel.n
-                Rectangle {
-                    readonly property real a: index * wheel.step
-                    width: 2 * ui.s; height: 6 * ui.s; radius: 1
-                    color: ui.fg(index === wheel.index ? 0 : 0.16)
-                    x: wheel.px(a, wheel.dia / 2 - 14 * ui.s) - width / 2
-                    y: wheel.py(a, wheel.dia / 2 - 14 * ui.s) - height / 2
-                    rotation: a
-                }
+            Rectangle {
+                readonly property real rr: wheel.dia / 2
+                width: 20 * ui.s; height: width; radius: width / 2
+                x: wheel.px(wheel.selAngle, rr) - width / 2
+                y: wheel.py(wheel.selAngle, rr) - height / 2
+                color: ui.accent
+                border.color: ui.outline
+                border.width: 4 * ui.s
+                opacity: wheel.openT
             }
 
             // ---- items
@@ -266,8 +196,8 @@ QtObject {
                     width: 56 * ui.s; height: width
                     x: wheel.px(a, r) - width / 2
                     y: wheel.py(a, r) - height / 2
-                    opacity: t * (sel ? 1 : 0.62)
-                    scale: sel ? 1.16 : 1
+                    opacity: t
+                    scale: sel ? 1.08 : 1
                     Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 2 } }
                     Behavior on opacity { NumberAnimation { duration: 120 } }
 
@@ -276,13 +206,13 @@ QtObject {
                         name: modelData.icon
                         glyph: modelData.glyph
                         size: 22 * ui.s
-                        color: it.sel ? (ui.dark ? "#FFFFFF" : ui.accent) : ui.inkDim
+                        color: it.sel ? ui.surface : ui.inkDim
                         Behavior on color { ColorAnimation { duration: 140 } }
                     }
                     Rectangle {   // one-shot marker
-                        visible: !modelData.sticky
-                        width: 4 * ui.s; height: width; radius: width / 2
-                        color: ui.accent
+                        visible: !modelData.sticky && !it.sel
+                        width: 5 * ui.s; height: width; radius: width / 2
+                        color: ui.inkDim
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 6 * ui.s
@@ -315,26 +245,29 @@ QtObject {
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: centre.shift
                     spacing: 6 * ui.s
-                    Icon {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        name: centre.cur.icon
-                        glyph: centre.cur.glyph
-                        size: 36 * ui.s
-                        color: ui.accent
-                    }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: centre.cur.label
-                        font.pixelSize: 17 * ui.s
-                        font.weight: Font.DemiBold
+                        font.family: ui.face
+                        font.pixelSize: 30 * ui.s
+                        font.weight: Font.ExtraBold
+                        font.letterSpacing: -1.0 * ui.s
                         color: ui.ink
                     }
-                    Text {
+                    Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: centre.cur.sticky ? "press to use" : "press to run"
-                        font.pixelSize: 11 * ui.s
-                        font.letterSpacing: 0.4
-                        color: ui.fg(0.40)
+                        width: hint.implicitWidth + 20 * ui.s; height: 22 * ui.s; radius: height / 2
+                        color: ui.ink
+                        Text {
+                            id: hint
+                            anchors.centerIn: parent
+                            text: centre.cur.sticky ? "PRESS TO USE" : "PRESS TO RUN"
+                            font.family: ui.face
+                            font.pixelSize: 10 * ui.s
+                            font.weight: Font.ExtraBold
+                            font.letterSpacing: 0.8 * ui.s
+                            color: ui.surface
+                        }
                     }
                 }
             }
@@ -416,8 +349,7 @@ QtObject {
                 width: row.implicitWidth + 30 * ui.s
                 height: 58 * ui.s
                 radius: height / 2
-                color: ui.surface
-                border.color: ui.edge
+                color: ui.ink
 
                 Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
@@ -429,13 +361,13 @@ QtObject {
                     Rectangle {
                         width: 36 * ui.s; height: width; radius: width / 2
                         anchors.verticalCenter: parent.verticalCenter
-                        color: ui.accentA(ui.dark ? 0.24 : 0.14)
+                        color: ui.accent
                         Icon {
                             anchors.centerIn: parent
                             name: hud.icon
                             glyph: hud.glyph
                             size: 18 * ui.s
-                            color: ui.accent
+                            color: ui.lavInk
                             rotation: hud.nudge
                         }
                     }
@@ -444,13 +376,14 @@ QtObject {
                         spacing: 5 * ui.s
                         Row {
                             spacing: 8 * ui.s
-                            Text { text: hud.title; color: ui.ink; font.pixelSize: 15 * ui.s; font.weight: Font.DemiBold }
-                            Text { text: hud.detail; color: ui.inkDim; font.pixelSize: 15 * ui.s; visible: hud.detail.length > 0 }
+                            Text { text: hud.title; color: ui.surface; font.family: ui.face; font.pixelSize: 16 * ui.s; font.weight: Font.ExtraBold }
+                            Text { text: hud.detail; color: ui.dark ? "#5C5850" : "#B9B2A6"; font.family: ui.face
+                                   font.pixelSize: 15 * ui.s; font.weight: Font.DemiBold; visible: hud.detail.length > 0 }
                         }
                         Rectangle {
                             visible: hud.progress >= 0
-                            width: 150 * ui.s; height: 4 * ui.s; radius: height / 2
-                            color: ui.fg(0.10)
+                            width: 150 * ui.s; height: 6 * ui.s; radius: height / 2
+                            color: ui.dark ? "#CFC9BE" : "#45413B"
                             Rectangle {
                                 height: parent.height; radius: parent.radius
                                 color: ui.accent

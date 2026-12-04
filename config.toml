@@ -44,8 +44,8 @@ on_timeout = "select"       # "select": keep the highlighted tool; "cancel": kee
 hide_os_volume_flyout = true   # hide the Windows volume bar when the dial causes it (keyboard keys still show it)
 hud_ms = 1400       # how long the HUD pill stays after the last interaction
 scale = 1.0
-accent = "#7C9CFF"
-appearance = "dark" # dark | light | system (follows the OS)
+accent = "#B7A4FF"   # lavender: the lit dot in the tray icon
+appearance = "light" # light (cream wheel) | dark | system (follows the OS)
 
 # ---------------------------------------------------------------- tools
 [tools.volume]
