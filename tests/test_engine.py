@@ -344,3 +344,58 @@ def test_mic_tool_says_so_when_there_is_no_microphone():
     e.set_tool("mic")
     e.handle(ev(Kind.CLICK))
     assert ui.log[-1] == ("hud", "Mic unavailable")
+
+
+# ---- what's playing pauses while the wheel is open (the dial is the buds' volume, so
+# picking a tool would otherwise make the video louder and quieter with every click)
+def make_media(mode=None):
+    cfg, _ = config_mod.load(platform="windows")
+    cfg["wheel"]["items"] = list(TEST_WHEEL)
+    if mode is not None:
+        cfg["wheel"]["media"] = mode
+    out, ui = FakeOut(), FakeUI()
+    out.pause_playing = lambda: out.log.append(("pause_playing",))
+    out.resume_paused = lambda: out.log.append(("resume_paused",))
+    e = Engine(cfg, out, ui, [FakeRot(), FakeSrc((Capability.CLICKS, Capability.HOLD))])
+    return e, out
+
+
+def media_log(out):
+    return [x[0] for x in out.log if x[0] in ("pause_playing", "resume_paused")]
+
+
+def test_wheel_pauses_what_is_playing_and_plays_it_again_when_a_tool_is_picked():
+    e, out = make_media()
+    e.handle(ev(Kind.DOUBLE))
+    assert media_log(out) == ["pause_playing"]
+    e.handle(ev(Kind.ROTATE, 2))
+    e.handle(ev(Kind.CLICK))
+    assert media_log(out) == ["pause_playing", "resume_paused"]
+
+
+def test_closing_the_wheel_any_way_plays_it_again_once():
+    e, out = make_media()
+    e.handle(ev(Kind.DOUBLE))
+    e.handle(ev(Kind.DOUBLE))                              # closed without picking
+    e.handle(ev(Kind.DOUBLE))
+    e.set_paused(True)                                     # Orbit switched off with the wheel open
+    e.handle(ev(Kind.DOUBLE))
+    e.set_paused(False)
+    e.handle(ev(Kind.DOUBLE))
+    e.shutdown()                                           # settings saved with the wheel open
+    assert media_log(out) == ["pause_playing", "resume_paused"] * 3
+
+
+def test_stay_paused_mode_never_plays_it_again():
+    e, out = make_media("pause")
+    e.handle(ev(Kind.DOUBLE))
+    e.handle(ev(Kind.CLICK))
+    assert media_log(out) == ["pause_playing"]
+
+
+def test_keep_playing_mode_leaves_media_alone():
+    for mode in ("off", "nonsense"):
+        e, out = make_media(mode)
+        e.handle(ev(Kind.DOUBLE))
+        e.handle(ev(Kind.CLICK))
+        assert media_log(out) == ([] if mode == "off" else ["pause_playing", "resume_paused"])   # unknown: default

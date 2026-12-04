@@ -50,6 +50,7 @@ PRESETS = [
 OPEN_APP = "launch:"
 MAX_ITEMS = 12
 APPEARANCES = [("Match system", "system"), ("Dark", "dark"), ("Light", "light")]
+WHEEL_MEDIA = [("Pause it, then play it again", "resume"), ("Pause it", "pause"), ("Keep playing", "off")]
 
 
 def _summary(act) -> str:
@@ -597,6 +598,25 @@ class SettingsWindow(QWidget):
         v.addWidget(self.items_group)
 
         v.addSpacing(34)
+        v.addWidget(self._heading("While the wheel is open"))
+        v.addSpacing(4)
+        v.addWidget(self._help("Turning the dial changes your earbuds' volume, so while you pick a tool Orbit "
+                               "can pause the video or music that's playing."))
+        v.addSpacing(14)
+        media = _Group()
+        self.media_box = self._combo()
+        for lbl, val in WHEEL_MEDIA:
+            self.media_box.addItem(lbl, val)
+        self.media_box.setCurrentIndex(max(0, self.media_box.findData(merged["wheel"].get("media", "resume"))))
+        self.media_box.currentIndexChanged.connect(lambda _: self.changed())
+        lead = QLabel()
+        lead.setPixmap(_icon("play", INK2).pixmap(16, 16))
+        lead.setFixedWidth(28)
+        media.box.addWidget(_ComboRow(lead, "What's playing", self.media_box))
+        media.restyle()
+        v.addWidget(media)
+
+        v.addSpacing(34)
         v.addWidget(self._heading("Shortcuts"))
         v.addSpacing(4)
         v.addWidget(self._help("Wheel items that press a key combo, or open an app or a website. Pick one on "
@@ -834,6 +854,7 @@ class SettingsWindow(QWidget):
             "wheel": {"order": list(self.order), "enabled": enabled},
             "default_tool": self.start.currentData(),
             "appearance": self.appearance_box.currentData(),
+            "wheel_media": self.media_box.currentData(),
             "controls": self.controls_sec.controls.to_json(),
             "scroll": {"max_gain": self.fast_scroll.value(), "notches_per_detent": self.click_scroll.value()},
             **({"claude_shortcut": self.current["claude_shortcut"]} if self.current.get("claude_shortcut") else {}),

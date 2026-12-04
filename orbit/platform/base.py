@@ -84,6 +84,12 @@ class Output(ABC):
         for _ in range(abs(n)):
             self.keys("volumeup" if n > 0 else "volumedown")
 
+    def pause_playing(self) -> None:
+        """Pause whatever media is playing (the wheel opened), remembering what it paused."""
+
+    def resume_paused(self) -> None:
+        """Play again what pause_playing paused, unless the user changed it since."""
+
     def mic_toggle(self) -> bool | None:
         """Mute or unmute the default microphone. True = now muted, None = no microphone."""
         return None

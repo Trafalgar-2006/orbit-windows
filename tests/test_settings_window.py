@@ -269,3 +269,15 @@ def test_rows_in_order_menu_first(tmp_path):
     w, *_ = window(tmp_path)
     assert list(w.controls_sec.rows)[:4] == [ctl.OPEN, ctl.SELECT, ctl.BACK, ctl.FORWARD]
     assert w.controls_sec.reset_btn.text() == "" and not w.controls_sec.reset_btn.icon().isNull()
+
+
+def test_wheel_media_choice_is_shown_saved_and_applied(tmp_path):
+    w, saved, app, base = window(tmp_path)
+    assert w.media_box.currentData() == "resume"                       # the default
+    w.media_box.setCurrentIndex(w.media_box.findData("pause"))
+    w.save()
+    assert saved[-1]["wheel_media"] == "pause"
+    assert st.apply(base, saved[-1])["wheel"]["media"] == "pause"
+    w2, *_ = window(tmp_path, current={"wheel_media": "off"})
+    assert w2.media_box.currentData() == "off"
+    assert st.apply(base, {"wheel_media": "explode"})["wheel"]["media"] == "resume"   # junk ignored

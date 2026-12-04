@@ -163,6 +163,8 @@ def apply(cfg: dict, s: dict) -> dict:
             cfg["wheel"]["items"] = items[:12]
     if s.get("appearance") in config_mod.APPEARANCES:
         cfg["ui"]["appearance"] = s["appearance"]
+    if s.get("wheel_media") in ("resume", "pause", "off"):
+        cfg["wheel"]["media"] = s["wheel_media"]
     dt = s.get("default_tool")
     if dt in cfg["tools"]:
         cfg["default_tool"] = dt

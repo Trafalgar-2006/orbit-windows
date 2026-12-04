@@ -133,6 +133,8 @@ class WindowsOutput(Output):
         self._loop = asyncio.new_event_loop()
         threading.Thread(target=self._loop.run_forever, name="media-forward", daemon=True).start()
         self._mgr = None
+        self._held: list[str] = []         # players the wheel paused (their app ids)
+        self._media_lock = None            # pause / resume in order, on the media thread
 
     # ---------------- keys
     def keys(self, combo):
@@ -156,14 +158,62 @@ class WindowsOutput(Output):
     def media(self, command):
         asyncio.run_coroutine_threadsafe(self._media(command), self._loop)
 
-    async def _media(self, command):
-        from winrt.windows.media.control import (
-            GlobalSystemMediaTransportControlsSessionManager as M,
-            GlobalSystemMediaTransportControlsSessionPlaybackStatus as S)
+    async def _players(self):
+        """Every media session but Orbit's own."""
+        from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as M
         if self._mgr is None:
             self._mgr = await M.request_async()
         own = getattr(self.media_source, "own_aumid", None)
-        others = [s for s in self._mgr.get_sessions() if s.source_app_user_model_id != own]
+        return [s for s in self._mgr.get_sessions() if s.source_app_user_model_id != own]
+
+    def pause_playing(self):
+        asyncio.run_coroutine_threadsafe(self._pause_playing(), self._loop)
+
+    def resume_paused(self):
+        asyncio.run_coroutine_threadsafe(self._resume_paused(), self._loop)
+
+    def _lock(self):
+        if self._media_lock is None:                       # created on the media thread
+            self._media_lock = asyncio.Lock()
+        return self._media_lock
+
+    async def _pause_playing(self):
+        from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionPlaybackStatus as S
+        async with self._lock():
+            try:
+                playing = [s for s in await self._players() if s.get_playback_info().playback_status == S.PLAYING]
+                self._held = [s.source_app_user_model_id for s in playing]
+                for s in playing:
+                    await s.try_pause_async()
+                if playing:
+                    log.info("wheel open: paused %s", ", ".join(self._held))
+            except Exception:
+                log.exception("couldn't pause what's playing")
+
+    async def _resume_paused(self):
+        """Play again only what we paused, and only if it's still paused (the user may have
+        stopped it, or started it themselves, while the wheel was open)."""
+        from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionPlaybackStatus as S
+        async with self._lock():
+            held, self._held = self._held, []
+            if not held:
+                return
+            try:
+                again = [s for s in await self._players()
+                         if s.source_app_user_model_id in held and s.get_playback_info().playback_status == S.PAUSED]
+                for s in again:
+                    await s.try_play_async()
+                if again:
+                    log.info("wheel closed: playing %s again", ", ".join(s.source_app_user_model_id for s in again))
+                    if self.media_source:          # a player that starts takes the buds' presses: take them back
+                        await asyncio.sleep(0.6)
+                        threading.Thread(target=self.media_source.ensure_focus, daemon=True).start()
+            except Exception:
+                log.exception("couldn't play it again")
+
+    async def _media(self, command):
+        from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionPlaybackStatus as S
+        others = await self._players()
         if not others:
             log.info("media:%s — no other player open", command)
             return

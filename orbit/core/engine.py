@@ -28,6 +28,7 @@ from orbit.core.tools import Hud, Tool
 from orbit.platform.base import InputSource, Output, RotationSource
 
 log = logging.getLogger("orbit.engine")
+MEDIA_MODES = ("resume", "pause", "off")
 
 
 class UI(Protocol):
@@ -75,6 +76,11 @@ class Engine:
         self.dismiss_after = cfg["wheel"].get("dismiss_after_ms", 6000) / 1000
         self.duck = float(cfg["wheel"].get("duck_volume", 0.5))   # 0 or 1 = off
         self.timeout_selects = cfg["wheel"].get("on_timeout", "select") == "select"
+        # what's playing while the wheel is open: the dial is the buds' volume, so each click
+        # would make it louder / quieter. resume: pause, play again on close; pause; off
+        mode = cfg["wheel"].get("media", "resume")
+        self.media_mode = mode if mode in MEDIA_MODES else "resume"
+        self._media_held = False
         # The buds drop the clicks between reports when turned fast (10 clicks -> 3 reports),
         # so a report at their max rate moves the highlight `accel` items instead of one.
         # Off by default: two deliberate clicks ~0.45 s apart look the same as a spin with
@@ -184,6 +190,7 @@ class Engine:
         self._wheel_last = time.monotonic()
         self._wheel_spin = SpinTracker()
         self._sync_passthrough()
+        self._hold_media()
         self.ui.wheel_open([self.tools[i].to_item() for i in self.wheel_ids], self.index)
 
     def set_tool(self, tid: str) -> None:
@@ -213,7 +220,20 @@ class Engine:
         return None
 
     def shutdown(self) -> None:
+        self._release_media()
         self.tool.leave(self)
+
+    def _hold_media(self) -> None:
+        if self.media_mode != "off" and not self._media_held:
+            self._media_held = True
+            self.out.pause_playing()
+
+    def _release_media(self) -> None:
+        """The wheel closed (however it closed): play again what opening it paused."""
+        if self._media_held:
+            self._media_held = False
+            if self.media_mode == "resume":
+                self.out.resume_paused()
 
     # ------------------------------------------------------------------ states
     def _tool_event(self, ev: InputEvent) -> None:
@@ -269,6 +289,7 @@ class Engine:
         item = self.tools[self.wheel_ids[self.index]]
         self.ui.wheel_commit(self.index)
         self.state = State.TOOL
+        self._release_media()
         if item.sticky:
             self._switch_to(item)
             item.enter(self)
@@ -281,6 +302,7 @@ class Engine:
 
     def _cancel(self) -> None:
         self.state = State.TOOL
+        self._release_media()
         self._quick = False
         self.ui.wheel_cancel()
         self.tool.enter(self)

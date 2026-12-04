@@ -212,6 +212,7 @@ Windows: click the tray icon. macOS: menu-bar icon → Settings. Android: the ap
 - **Shortcuts** (desktop): add wheel items that press a key combo, or open an app or a website.
 - **Scroll:** how far each step goes and how much fast turns speed up (with reset to defaults).
 - **Look:** light (the default), dark, or follow the system. Applies to the wheel and its pop-up.
+- **While the wheel is open** (Windows): pause what's playing and play it again when the wheel closes (the default), just pause it, or keep playing.
 
 ## Turning Orbit off
 

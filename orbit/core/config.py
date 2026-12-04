@@ -15,7 +15,7 @@ DEFAULTS: dict = {
         "open_wheel": ["double", "hold"],
         "open_wheel_fallback": "triple",
     },
-    "wheel": {"items": [], "dismiss_after_ms": 6000, "duck_volume": 0.5, "accel": 1},
+    "wheel": {"items": [], "dismiss_after_ms": 6000, "duck_volume": 0.5, "accel": 1, "media": "resume"},
     "ui": {"hud_ms": 1400, "scale": 1.0, "accent": "#B7A4FF", "hide_os_volume_flyout": True,
            "appearance": "light"},
     "tools": {},

@@ -37,6 +37,8 @@ shortcut = "ctrl+alt+v"
 items = ["volume", "brightness", "switcher", "scroll", "undo", "desktops", "tabs", "voice", "slides", "scrub"]   # zoom: off by default
 dismiss_after_ms = 5000
 duck_volume = 0.5           # audio drops to this fraction while the wheel is open (1 = off)
+media = "resume"            # what's playing while the wheel is open: "resume" pauses it and plays it
+                            # again when the wheel closes, "pause" leaves it paused, "off" keeps playing
 accel = 1                   # 1 = one item per click. 2 = fast reports move 2 (can skip one on quick deliberate clicks)
 on_timeout = "select"       # "select": keep the highlighted tool; "cancel": keep the old one
 
