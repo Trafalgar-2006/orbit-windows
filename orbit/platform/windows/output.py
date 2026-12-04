@@ -80,6 +80,23 @@ def _best(name: str, candidates):
     return None
 
 
+def _elevated() -> bool:
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def _open(target: str) -> None:
+    """Open a file, link, shortcut or program. Orbit usually runs as admin: going through
+    explorer.exe makes the desktop open it, so the app or browser doesn't run as admin too."""
+    import subprocess
+    if _elevated():
+        subprocess.Popen(["explorer.exe", target])
+    else:
+        os.startfile(target)
+
+
 def find_start_menu_app(name: str):
     roots = [os.path.expandvars(r"%ProgramData%\Microsoft\Windows\Start Menu\Programs"),
              os.path.expandvars(r"%APPDATA%\Microsoft\Windows\Start Menu\Programs")]
@@ -175,15 +192,15 @@ class WindowsOutput(Output):
         t = target.strip()
         try:
             if os.path.exists(t) or "://" in t or ":\\" in t:
-                os.startfile(t)
+                _open(t)
                 return
             exe = shutil.which(t) or shutil.which(t + ".exe")
             if exe:
-                subprocess.Popen([exe])
+                _open(exe) if _elevated() else subprocess.Popen([exe])
                 return
             lnk = find_start_menu_app(t)
             if lnk:
-                os.startfile(lnk)
+                _open(lnk)
                 log.info("launch %s -> %s", t, lnk)
                 return
             app_id = find_store_app(t)

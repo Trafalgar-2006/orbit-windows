@@ -37,3 +37,13 @@ def set_enabled(on: bool) -> bool:
         return False
     log.info("start with Windows: %s", "on" if on else "off")
     return True
+
+
+def refresh() -> None:
+    """A sign-in task made by Orbit 0.2 starts it without --background, so Settings would
+    open at every sign-in. Rewrite such a task; leave an up-to-date or missing one alone."""
+    r = subprocess.run(["schtasks", "/Query", "/TN", TASK, "/XML"], capture_output=True, text=True,
+                       errors="replace", creationflags=NO_WINDOW)
+    if r.returncode == 0 and "--background" not in r.stdout:
+        log.info("start with Windows: updating the task from an older Orbit")
+        set_enabled(True)

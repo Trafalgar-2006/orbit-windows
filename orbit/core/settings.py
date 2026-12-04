@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import logging
 from pathlib import Path
 
@@ -95,11 +96,25 @@ def shortcut_usable(sc: dict) -> bool:
     return isinstance(sc.get("keys"), str) and bool(sc["keys"].strip())
 
 
+# "youtube.com", "www.x.com/watch?v=1": a website someone typed without https://
+_SITE = re.compile(r"(?i)^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.([a-z]{2,24})(:\d+)?([/?#]\S*)?$")
+_FILE_TYPES = {"exe", "lnk", "bat", "cmd", "msc", "ps1", "vbs", "url", "msi", "cpl", "txt", "pdf"}
+
+
+def as_link(target: str) -> str:
+    """An app name or path stays as it is; a bare web address gets https:// in front."""
+    t = target.strip()
+    m = _SITE.match(t)
+    if "://" in t or not m or m.group(3).lower() in _FILE_TYPES:
+        return t
+    return "https://" + t
+
+
 def shortcut_tool(sc: dict) -> dict:
     """A one-shot wheel item: presses a key combo, or opens an app or link, when picked."""
     if sc.get("kind") == "launch":
         return {"type": "action", "label": sc.get("label") or "Open", "icon": "app",
-                "run": f"launch:{sc['target'].strip()}"}
+                "run": f"launch:{as_link(sc['target'])}"}
     return {"type": "action", "label": sc.get("label") or "Shortcut", "icon": "keyboard",
             "run": f"keys:{sc['keys']}"}
 

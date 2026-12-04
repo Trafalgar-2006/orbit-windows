@@ -155,3 +155,14 @@ def test_window_adds_an_open_item_and_saves_it(tmp_path):
 def test_mic_is_available_but_off_by_default():
     cfg, _ = config_mod.load(platform="windows")
     assert "mic" not in cfg["wheel"]["items"] and cfg["tools"]["mic"]["type"] == "mic"
+
+
+def test_a_web_address_without_https_still_opens_as_a_link():
+    def run(target):
+        return st.shortcut_tool({"id": "x", "label": "x", "kind": "launch", "target": target})["run"]
+    assert run("youtube.com") == "launch:https://youtube.com"
+    assert run("www.youtube.com/watch?v=1") == "launch:https://www.youtube.com/watch?v=1"
+    assert run("x.com") == "launch:https://x.com"
+    assert run("https://mail.google.com") == "launch:https://mail.google.com"     # already a link
+    for app in ("Spotify", "notepad.exe", "Visual Studio Code", r"C:\Tools\app.exe", "game.lnk", "run.bat"):
+        assert run(app) == f"launch:{app}"                                      # apps stay apps

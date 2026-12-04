@@ -350,6 +350,8 @@ def main(argv=None):
         if autostart.available() and plat.is_elevated():
             if args.autostart:
                 autostart.set_enabled(args.autostart == "on")
+            else:
+                autostart.refresh()
             a_auto = QAction("Start with Windows")
             a_auto.setCheckable(True)
             a_auto.setChecked(autostart.enabled())
