@@ -42,7 +42,8 @@ WM_APP_MASK = 0x8001
 WTS_SESSION_LOCK, WTS_SESSION_UNLOCK = 0x7, 0x8
 PBT_APMRESUMESUSPEND, PBT_APMRESUMEAUTOMATIC = 0x7, 0x12
 SWEEP_MS = 250
-QUIET_MS = 2000             # hooks saw nothing this long while Windows got input: they're gone
+QUIET_MS = 2000             # hooks saw nothing this long while Windows got input: maybe gone
+PROBE_WAIT_MS = 1000        # ...then a tagged blank key: unseen this long, they really are
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -125,6 +126,20 @@ def _last_input_tick() -> int:
     return li.dwTime
 
 
+def watchdog(quiet: bool, probe_at: int | None, seen: int, now: int) -> tuple[str, int | None]:
+    """The hook thread's decision, every SWEEP_MS: ("ok" | "probe" | "wait" | "alive" | "reinstall",
+    the pending probe's tick). Windows' last-input time also moves for input the hooks never
+    see (a hand resting on the touchpad), so quiet hooks aren't proof they're gone: send a
+    tagged blank key first, and put them back only if they don't see it."""
+    if probe_at is None:
+        return ("probe", now) if quiet else ("ok", None)
+    if (seen - probe_at) & 0xFFFFFFFF < 0x80000000:
+        return "alive", None                  # they saw the probe (or anything after it)
+    if (now - probe_at) & 0xFFFFFFFF >= PROBE_WAIT_MS:
+        return "reinstall", None
+    return "wait", probe_at
+
+
 def hooks_quiet(last_input: int, seen: int) -> bool:
     """Windows got input QUIET_MS after the hooks last saw any (tick counts wrap)."""
     gap = (last_input - seen) & 0xFFFFFFFF
@@ -138,7 +153,9 @@ class WindowsKeyCapture:
         self.tracker = KeyTracker(router.wants, router.key, router.wants_gesture, router.gesture,
                                   is_down=_is_down, mask=self._post_mask)
         self._seen = 0                 # tick when a hook last saw any input
-        self._reinstalled = 0
+        self._reinstalled = 0          # tick of the last reinstall, or of the hooks proving alive
+        self._probe_at: int | None = None
+        self.false_alarms = 0
         self.reinstalls = 0
         self.touchpad = None
         self._thread: threading.Thread | None = None
@@ -212,8 +229,16 @@ class WindowsKeyCapture:
         try:
             self.tracker.sweep()
             now = kernel32.GetTickCount()
-            if (self._hooks and hooks_quiet(_last_input_tick(), self._seen)
-                    and (now - self._reinstalled) & 0xFFFFFFFF > 10_000):
+            quiet = bool(self._hooks and (now - self._reinstalled) & 0xFFFFFFFF > 10_000
+                         and hooks_quiet(_last_input_tick(), self._seen))
+            action, self._probe_at = watchdog(quiet, self._probe_at, self._seen, now)
+            if action == "probe":
+                _send_mask()                              # tagged, so the hooks pass it on untouched
+            elif action == "alive":
+                self._reinstalled = now                   # proven fine: don't ask again for 10 s
+                self.false_alarms += 1
+                log.debug("key capture: hooks quiet but alive (input they can't see)")
+            elif action == "reinstall":
                 self._reinstall("Windows had dropped them")
         except Exception:
             log.exception("key capture check")

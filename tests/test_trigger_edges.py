@@ -406,3 +406,18 @@ def test_touchpad_palm_is_not_a_finger():
     assert d.finger_down({U_TIP, U_CONFIDENCE})      # now it has said
     assert not d.finger_down({U_TIP})                # so a touch without it is a palm
     assert not d.finger_down({U_CONFIDENCE})         # lifted
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="imports Windows-only DLLs (user32) at module load")
+def test_watchdog_checks_the_hooks_before_putting_them_back():
+    """Windows' last-input time also moves for input the hooks never see (a hand resting on
+    the touchpad), so 'quiet' alone isn't proof. Found on a real laptop: dozens of reinstalls
+    an hour, each letting go of any held key. A tagged blank key must go unseen first."""
+    from orbit.platform.windows.input_keys import PROBE_WAIT_MS, watchdog
+    assert watchdog(False, None, 1_000, 5_000) == ("ok", None)
+    assert watchdog(True, None, 1_000, 5_000) == ("probe", 5_000)                      # ask first
+    assert watchdog(True, 5_000, 5_016, 5_250) == ("alive", None)                      # they saw it: no reinstall
+    assert watchdog(False, 5_000, 5_016, 5_250) == ("alive", None)                     # (seeing it ends 'quiet')
+    assert watchdog(True, 5_000, 1_000, 5_250) == ("wait", 5_000)                      # not yet
+    assert watchdog(True, 5_000, 1_000, 5_000 + PROBE_WAIT_MS) == ("reinstall", None)  # really gone
+    assert watchdog(True, 0xFFFFFFF0, 0x10, 0x20) == ("alive", None)                   # tick count wrapped
