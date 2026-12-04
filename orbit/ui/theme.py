@@ -64,7 +64,7 @@ FALLBACK = ("Segoe UI", "Segoe UI Symbol", "Helvetica Neue", "Arial")
 
 def font():
     """The UI font: Bricolage Grotesque, falling back per character to the system's."""
-    from PySide6.QtGui import QFont, QFontDatabase
+    from PySide6.QtGui import QFontDatabase
     fam = load_font()
     f = QFontDatabase.systemFont(QFontDatabase.GeneralFont)
     f.setFamilies([*([fam] if fam else []), *FALLBACK, f.family()])

@@ -81,15 +81,28 @@ class VolumeTool(Tool):
 
 
 class MicTool(VolumeTool):
-    """For calls: a press mutes / unmutes the microphone; turning is the volume."""
+    """For calls: a press mutes / unmutes the microphone; turning is the speaker volume."""
+
+    def __init__(self, tid, cfg):
+        super().__init__(tid, cfg)
+        self.muted = False                # as of our last press (Windows doesn't tell us otherwise)
+
+    def hud(self, e, direction=0):
+        return Hud(self.icon, self.label, "mic off · press to unmute" if self.muted else "press to mute")
+
+    def rotate(self, e, delta):
+        lvl = e.rotation_level()
+        pct = "" if lvl is None else f"{round(lvl * 100)}%"
+        return Hud("volume", "Volume", pct + (" · mic off" if self.muted else ""), lvl, delta)
 
     def gesture(self, e, name):
         if name != "click":
             return super().gesture(e, name)
         muted = e.out.mic_toggle()
         if muted is None:
-            return Hud(self.icon, "No microphone", "plug one in, or check Sound settings")
-        return Hud("mute" if muted else "mic", "Mic off" if muted else "Mic on",
+            return Hud(self.icon, "Mic unavailable", "no microphone Orbit can mute")
+        self.muted = muted
+        return Hud("mic_off" if muted else "mic", "Mic off" if muted else "Mic on",
                    "press again to unmute" if muted else "people can hear you")
 
 

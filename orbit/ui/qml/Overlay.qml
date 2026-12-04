@@ -383,10 +383,10 @@ QtObject {
                         Rectangle {
                             visible: hud.progress >= 0
                             width: 150 * ui.s; height: 6 * ui.s; radius: height / 2
-                            color: ui.dark ? "#CFC9BE" : "#45413B"
+                            color: ui.dark ? "#8C857A" : "#45413B"          // 3:1+ against the pill
                             Rectangle {
                                 height: parent.height; radius: parent.radius
-                                color: ui.accent
+                                color: ui.dark ? ui.lavInk : ui.accent       // 4:1+ against the track
                                 width: parent.width * Math.max(0, hud.progress)
                                 Behavior on width { SpringAnimation { spring: 7; damping: 0.5; epsilon: 0.2 } }
                             }

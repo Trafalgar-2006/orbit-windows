@@ -79,7 +79,7 @@ ease_ms = 90               # how quickly each click's distance is delivered
 [tools.mic]
 type = "mic"               # for calls: press mutes / unmutes the microphone, turning is the volume
 label = "Mic"
-icon = "mic"
+icon = "headphones"        # Dictate already uses the mic
 
 [tools.zoom]
 type = "keys"

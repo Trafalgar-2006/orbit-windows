@@ -32,7 +32,7 @@ GROUP = theme.DAY.card
 HAIR = theme.DAY.line
 INK = theme.DAY.ink
 INK2 = theme.DAY.ink2
-INK3 = "#645E55"              # off / quiet text (>= 4.5:1 on cards)
+INK3 = "#615B53"              # off / quiet text (4.6:1 on stone, 5.6:1 on cards)
 WARN = theme.DAY.warn
 RAISED = theme.DAY.raised
 LAV = theme.LAVENDER
@@ -108,12 +108,12 @@ class ToggleSwitch(QAbstractButton):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         r = QRectF(2, 2, self.width() - 4, self.height() - 4)
-        off, on = QColor("#BDB6AA"), QColor(INK)
+        off, on = QColor("#7A746A"), QColor(INK)          # off track: 3.9:1 on cards
         t = self._pos
         track = QColor(int(off.red() + (on.red() - off.red()) * t), int(off.green() + (on.green() - off.green()) * t),
                        int(off.blue() + (on.blue() - off.blue()) * t))
         if self.hasFocus():
-            p.setPen(QPen(QColor(LAV), 2))
+            p.setPen(QPen(QColor(INK), 2))                 # focus ring: ink, 14:1
             p.setBrush(Qt.NoBrush)
             p.drawRoundedRect(r.adjusted(-1.5, -1.5, 1.5, 1.5), r.height() / 2 + 1.5, r.height() / 2 + 1.5)
         p.setPen(Qt.NoPen)
@@ -921,7 +921,6 @@ class SettingsWindow(QWidget):
         QScrollArea, #body {{ background: {CANVAS}; }}
         QLabel#meta {{ color: {INK3}; font-size: 12px; background: transparent; }}
         QLabel#meta2 {{ color: {INK2}; font-size: 13px; background: transparent; }}
-        QLabel#lead {{ color: {INK2}; font-size: 14px; background: transparent; }}
         QLabel#warn {{ color: {WARN}; font-size: 13px; font-weight: 600; background: transparent; }}
         QFrame#group {{ background: {GROUP}; border: none; border-radius: 18px; }}
         QFrame#group QWidget {{ background: transparent; }}
@@ -930,7 +929,7 @@ class SettingsWindow(QWidget):
         QFrame#row QLabel, QFrame#row QSlider {{ background: transparent; }}
         QToolButton#move {{ background: transparent; border: none; border-radius: 14px; padding: 4px; }}
         QToolButton#move:hover {{ background: {theme.DAY.hover}; }}
-        QToolButton#move:focus {{ border: 2px solid {LAV}; }}
+        QToolButton#move:focus {{ border: 2px solid {INK}; }}
         QLineEdit {{ background: {RAISED}; border: 1px solid {HAIR}; border-radius: 12px; padding: 7px 12px;
                      font-size: 13px; selection-background-color: {LAV}; selection-color: {INK}; }}
         QLineEdit:focus {{ border: 2px solid {INK}; padding: 6px 11px; }}
@@ -956,19 +955,16 @@ class SettingsWindow(QWidget):
                        padding: 6px 18px; min-height: 18px; font-size: 13px; font-weight: 700; }}
         QToolButton {{ padding: 6px 12px; }}
         QToolButton:hover {{ border-color: {INK2}; }}
-        QToolButton:focus {{ border: 2px solid {LAV}; }}
+        QToolButton:focus {{ border: 2px solid {INK}; }}
         QToolButton::menu-indicator {{ image: none; width: 0; }}
         QPushButton:hover {{ border-color: {INK2}; }}
-        QPushButton:focus {{ border: 2px solid {LAV}; }}
+        QPushButton:focus {{ border: 2px solid {INK}; }}
         QPushButton#primary {{ background: {INK}; color: {RAISED}; border: 2px solid {INK}; }}
         QPushButton#primary:hover {{ background: #33312D; border-color: #33312D; }}
         QPushButton#primary:focus {{ border: 2px solid {LAV}; }}
         QPushButton#primary:disabled {{ background: #CFC9BE; border-color: #CFC9BE; color: {INK3}; }}
-        QPushButton#ghost {{ background: transparent; border: 2px solid {INK}; color: {INK}; }}
-        QPushButton#ghost:hover {{ background: {theme.DAY.hover}; }}
         QPushButton#quiet {{ background: transparent; border: none; color: {INK2}; padding: 6px 6px; font-weight: 600; }}
         QPushButton#quiet:hover {{ color: {INK}; }}
-        QLabel#qr {{ background: #FFFFFF; border: 4px solid {INK}; border-radius: 18px; }}
         QFrame#bar {{ background: {CANVAS}; border-top: 2px solid {HAIR}; }}
         QScrollBar:vertical {{ background: transparent; width: 10px; margin: 4px 2px; }}
         QScrollBar::handle:vertical {{ background: #BDB6AA; border-radius: 3px; min-height: 30px; }}

@@ -28,6 +28,7 @@ python -m PyInstaller --noconfirm --windowed --name Orbit --icon build/Orbit.icn
   --osx-bundle-identifier app.orbit.dial \
   --add-data "orbit/ui/qml:orbit/ui/qml" \
   --add-data "orbit/ui/icons:orbit/ui/icons" \
+  --add-data "orbit/ui/fonts:orbit/ui/fonts" \
   --add-data "config.toml:." \
   --hidden-import orbit.platform.mac \
   --hidden-import orbit.platform.mac.input_volume \

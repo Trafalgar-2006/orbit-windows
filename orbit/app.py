@@ -330,6 +330,7 @@ def main(argv=None):
         shutdown()  # release the ETW session + lock before the new instance claims them
         import subprocess
         extra = [] if plat.is_elevated() or "--no-elevate" in argv else ["--no-elevate"]
+        extra += [] if "--background" in argv else ["--background"]     # a restart isn't "opening Orbit"
         subprocess.Popen([sys.executable, *self_args([*extra, *argv])],
                          creationflags=0x08000000 if sys.platform == "win32" else 0)
         app.quit()

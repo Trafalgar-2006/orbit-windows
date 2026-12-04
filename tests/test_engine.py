@@ -312,6 +312,29 @@ def test_mic_tool_press_mutes_and_unmutes_turn_changes_volume():
     assert e.tool.id == "mic"                              # turning stays in the tool (volume)
 
 
+def test_mic_tool_shows_the_muted_mic_and_says_turning_is_volume():
+    from orbit.core import tools
+    out = MicOut()
+    huds = []
+    e, *_ = make()
+    e.out = out
+    e.ui.hud = huds.append
+    e.tools["mic"] = tools.build("mic", {"type": "mic", "label": "Mic", "icon": "headphones"})
+    e.set_tool("mic")
+    e.handle(ev(Kind.CLICK))
+    assert huds[-1].icon == "mic_off" and huds[-1].title == "Mic off"
+    e.handle(ev(Kind.ROTATE, 1))
+    assert huds[-1].title == "Volume" and "mic off" in huds[-1].detail      # the speaker volume, mic still off
+    e.handle(ev(Kind.CLICK))
+    e.handle(ev(Kind.ROTATE, -1))
+    assert huds[-1].title == "Volume" and "mic off" not in huds[-1].detail
+
+
+def test_mic_and_dictate_look_different_on_the_wheel():
+    cfg, _ = config_mod.load(platform="windows")
+    assert cfg["tools"]["mic"]["icon"] != cfg["tools"]["voice"]["icon"]
+
+
 def test_mic_tool_says_so_when_there_is_no_microphone():
     from orbit.core import tools
     out, ui = MicOut(has_mic=False), FakeUI()
@@ -320,4 +343,4 @@ def test_mic_tool_says_so_when_there_is_no_microphone():
     e.tools["mic"] = tools.build("mic", {"type": "mic", "label": "Mic", "icon": "mic"})
     e.set_tool("mic")
     e.handle(ev(Kind.CLICK))
-    assert ui.log[-1] == ("hud", "No microphone")
+    assert ui.log[-1] == ("hud", "Mic unavailable")

@@ -27,7 +27,7 @@ from orbit.ui import theme  # noqa: E402
 
 GREEN = "#1F6B43"             # "set" marks (>= 4.4:1 on stone, 5.4:1 on cards)
 INK2 = theme.DAY.ink2
-INK3 = "#645E55"
+INK3 = "#615B53"
 WARN = theme.DAY.warn
 _INK, _CARD, _RAISED, _LINE, _LAV = theme.DAY.ink, theme.DAY.card, theme.DAY.raised, theme.DAY.line, theme.LAVENDER
 
