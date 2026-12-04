@@ -39,14 +39,38 @@ def path() -> Path:
 
 
 def load(p: Path | None = None) -> dict:
+    """settings.json, cleaned: it can be edited by hand, so anything malformed is dropped
+    here, once, rather than tripping up the Settings window or the engine later."""
     p = p or path()
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        s = json.loads(p.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {}
     except (OSError, ValueError):
         log.exception("settings.json unreadable, ignoring it")
         return {}
+    if not isinstance(s, dict):
+        log.warning("settings.json isn't a settings object, ignoring it")
+        return {}
+    if "shortcuts" in s:
+        s["shortcuts"] = clean_shortcuts(s["shortcuts"])
+    return s
+
+
+def clean_shortcuts(raw) -> list[dict]:
+    """The usable shortcut rows: text fields only, ids as text, unusable rows dropped."""
+    out = []
+    for sc in raw if isinstance(raw, list) else []:
+        if not isinstance(sc, dict) or sc.get("id") in (None, ""):
+            continue
+        sc = {**sc, "id": str(sc["id"])}
+        if not isinstance(sc.get("label"), str):
+            sc["label"] = "Open" if sc.get("kind") == "launch" else "Shortcut"
+        if shortcut_usable(sc):
+            out.append(sc)
+        else:
+            log.warning("settings.json: dropped an unusable shortcut (%s)", sc["id"])
+    return out
 
 
 def save(s: dict, p: Path | None = None) -> Path:
@@ -68,7 +92,7 @@ def shortcut_usable(sc: dict) -> bool:
         return False
     if sc.get("kind") == "launch":
         return isinstance(sc.get("target"), str) and bool(sc["target"].strip())
-    return bool(sc.get("keys"))
+    return isinstance(sc.get("keys"), str) and bool(sc["keys"].strip())
 
 
 def shortcut_tool(sc: dict) -> dict:
