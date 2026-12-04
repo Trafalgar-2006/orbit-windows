@@ -1,3 +1,15 @@
+**Orbit 0.3.0** for Windows: a new look, two new wheel items, and fixes.
+
+- **New look.** Warm stone and ink, a cream wheel with a thick outline, the picked tool in a black circle and a small lavender moon pointing at it. Settings uses the same colours and the Bricolage Grotesque font. Light is the default; Dark is in Settings → Look.
+- **Open an app or a website from the wheel.** Settings → Shortcuts → **Add app or link**: type an app's name (as in the Start menu) or a web address.
+- **Mic tool**, for calls: a press mutes or unmutes the microphone, turning changes the volume. Switch it on in Settings → Wheel items.
+- **Fixed:** opening Orbit now always shows Settings, so you can see it's running (the start at sign-in still stays in the tray). Issue #2.
+- **Fixed:** icons in Settings were blank, and the wheel could fail to appear, with newer Qt / Python installs.
+
+**Download:** `Orbit-Windows-Setup.exe`. Install over your current version; settings are kept.
+
+---
+
 **Orbit 0.2.1**: small update to 0.2.0.
 
 - The apps' texts now match the new Orbit: no more "double-press the dial" when you use earbuds, keys or a knob. The tray, notification, home screen and Android's accessibility description describe your own Open menu button.

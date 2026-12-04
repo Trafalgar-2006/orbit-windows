@@ -194,12 +194,14 @@ What's on the wheel and in what order is up to you (Settings).
 | **Tabs** (desktop) | previous / next tab | close tab (macOS) |
 | **Desktops / Spaces** (desktop) | previous / next virtual desktop | Mission Control (macOS) |
 | **Dictate / Claude** (desktop) | | Windows: voice typing · macOS: opens Claude |
+| **Mic** (Windows, off by default) | volume down / up | mute / unmute the microphone, for calls |
 | **Zoom** | zoom out / in | reset |
 | **Camera** | Android: switch Photo / Video | take a photo, or start / stop recording |
 | **Torch** (Android) | brightness of the torch | on / off |
 | **Teleprompter** (Android, off by default) | move the script | play / pause |
 | **Screenshot**, **Claude** (Android) | one-shot items: pick them to run | |
 | **Your own shortcuts** (desktop) | | press any key combo you add |
+| **Apps and links** (desktop) | | open an app (Spotify, Chrome…) or a website you add |
 
 ## Settings
 
@@ -207,9 +209,9 @@ Windows: click the tray icon. macOS: menu-bar icon → Settings. Android: the ap
 
 - **Controls:** your triggers (see above).
 - **Wheel:** which tools are on it, their order, which one is active when Orbit starts.
-- **Shortcuts** (desktop): add wheel items that press a key combo.
+- **Shortcuts** (desktop): add wheel items that press a key combo, or open an app or a website.
 - **Scroll:** how far each step goes and how much fast turns speed up (with reset to defaults).
-- **Look:** dark, light or follow the system.
+- **Look:** light (the default), dark, or follow the system. Applies to the wheel and its pop-up.
 
 ## Turning Orbit off
 

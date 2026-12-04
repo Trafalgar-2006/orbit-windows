@@ -30,6 +30,7 @@ def main():
         "--icon", str(ico),
         "--add-data", f"orbit/ui/qml{sep}orbit/ui/qml",
         "--add-data", f"orbit/ui/icons{sep}orbit/ui/icons",
+        "--add-data", f"orbit/ui/fonts{sep}orbit/ui/fonts",
         "--add-data", f"config.toml{sep}.",
         "--collect-submodules", "orbit.platform.windows",
         "--collect-submodules", "winrt",
