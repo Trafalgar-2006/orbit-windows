@@ -2,6 +2,10 @@
 
 Status: approved in conversation (mockup `redesign-v3`), 2026-12-03.
 
+**Scope change, 2026-12-03:** the owner cut this to the Windows laptop app only. Goal 1 (the
+phone link) and everything Android below are out; that work is parked on branch
+`archive/phone-link`. Goals 2-5 and the redesign apply to the laptop.
+
 ## Why
 
 Orbit turns buttons you already own (earbuds, volume keys, a keyboard knob) into a wheel of
